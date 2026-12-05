@@ -1,19 +1,24 @@
 (function () {
   // ==========================================
-  // V1 CONFIGURATION (Easy to swap in V2)
+  // WIDGET CONFIGURATION
   // ==========================================
   const WIDGET_CONFIG = {
+    demoMode: true, // true = simulated demo send | false = sends to real GoHighLevel webhook
+    autoOpenDemo: true, // Opens the widget automatically on load so demo visitors see it immediately
     webhookUrl: "YOUR_GHL_INBOUND_WEBHOOK_URL",
-    apiBaseUrl: "https://YOUR-SITE-NAME.netlify.app",
-    businessName: "Your Dealership Name",
+    businessName: "Acme Motors",
     accentColor: "#9ef01a",
-    enableTradeInPhotos: false,
+    enableTradeInPhotos: true,
     maxPhotos: 3,
   };
 
-  // Inject Styles
+  // Inject Styles with Smooth Slide-Up Animation
   const style = document.createElement("style");
   style.textContent = `
+    @keyframes ghlSlideUp {
+      from { opacity: 0; transform: translateY(14px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
     #ghl-sms-launcher {
       position: fixed; bottom: 20px; right: 20px; z-index: 99999;
       background-color: ${WIDGET_CONFIG.accentColor}; color: #0f172a; border: none;
@@ -28,6 +33,7 @@
       width: 360px; max-width: 92vw; background: #f3f4f6;
       border-radius: 16px; overflow: hidden; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       box-shadow: 0 12px 30px rgba(0,0,0,0.28);
+      animation: ghlSlideUp 0.22s ease-out;
     }
     .ghl-sms-header {
       background: #000; color: #fff; padding: 14px 16px;
@@ -60,8 +66,10 @@
     .ghl-sms-submit {
       width: 100%; background: #000; color: #fff; border: none;
       padding: 12px; border-radius: 10px; font-weight: 600; font-size: 15px; cursor: pointer;
+      transition: background 0.15s ease;
     }
-    .ghl-sms-submit:disabled { opacity: 0.6; cursor: not-allowed; }
+    .ghl-sms-submit:hover { background: #1f2937; }
+    .ghl-sms-submit:disabled { opacity: 0.7; cursor: not-allowed; }
   `;
   document.head.appendChild(style);
 
@@ -83,13 +91,13 @@
           <div class="ghl-sms-card">
             <div class="ghl-sms-field">
               <label>Name</label>
-              <input type="text" id="ghl-lead-name" required />
+              <input type="text" id="ghl-lead-name" placeholder="Jane Doe" required />
             </div>
             <div class="ghl-sms-field">
-              <input type="tel" id="ghl-lead-phone" placeholder="Mobile Phone" required />
+              <input type="tel" id="ghl-lead-phone" placeholder="(555) 123-4567" required />
             </div>
             <div class="ghl-sms-field" style="margin-bottom:0;">
-              <textarea id="ghl-lead-message" rows="2" placeholder="Message" required></textarea>
+              <textarea id="ghl-lead-message" rows="2" placeholder="Is the 2022 F-150 still available?" required></textarea>
             </div>
           </div>
 
@@ -119,8 +127,12 @@
   `;
   document.body.appendChild(container);
 
-  // Event Listeners
+  // Open / Close Handlers
   const modal = document.getElementById("ghl-sms-modal");
+  if (WIDGET_CONFIG.demoMode && WIDGET_CONFIG.autoOpenDemo) {
+    modal.style.display = "block";
+  }
+
   document.getElementById("ghl-sms-launcher").onclick = () => {
     modal.style.display = modal.style.display === "block" ? "none" : "block";
   };
@@ -128,6 +140,20 @@
     modal.style.display = "none";
   };
 
+  // Auto-Format US Phone Numbers as User Types
+  const phoneInput = document.getElementById("ghl-lead-phone");
+  phoneInput.addEventListener("input", (e) => {
+    const digits = e.target.value.replace(/\D/g, "").slice(0, 10);
+    if (digits.length > 6) {
+      e.target.value = `(${digits.slice(0, 3)}) ${digits.slice(3, 6)}-${digits.slice(6)}`;
+    } else if (digits.length > 3) {
+      e.target.value = `(${digits.slice(0, 3)}) ${digits.slice(3)}`;
+    } else if (digits.length > 0) {
+      e.target.value = `(${digits}`;
+    }
+  });
+
+  // File Selection Preview
   const fileInput = document.getElementById("ghl-trade-photos");
   if (fileInput) {
     fileInput.onchange = () => {
@@ -143,48 +169,37 @@
     };
   }
 
-  async function uploadPhotosToS3(files) {
-    const urls = [];
-    for (const file of files) {
-      const res = await fetch(`${WIDGET_CONFIG.apiBaseUrl}/.netlify/functions/get-upload-url`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ fileName: file.name, fileType: file.type }),
-      });
-      if (!res.ok) throw new Error("Failed to get upload URL");
-      const { uploadUrl, publicUrl } = await res.json();
-
-      const uploadRes = await fetch(uploadUrl, {
-        method: "PUT",
-        headers: { "Content-Type": file.type },
-        body: file,
-      });
-      if (!uploadRes.ok) throw new Error("Failed to upload photo to S3");
-
-      urls.push(publicUrl);
-    }
-    return urls;
-  }
-
+  // Form Submission Handler
   document.getElementById("ghl-sms-form").onsubmit = async (e) => {
     e.preventDefault();
     const btn = document.getElementById("ghl-submit-btn");
     btn.disabled = true;
+    btn.innerText = "Sending...";
 
+    // DEMO MODE: Simulates successful submission without calling GoHighLevel
+    if (WIDGET_CONFIG.demoMode) {
+      setTimeout(() => {
+        btn.style.background = "#16a34a";
+        btn.innerText = "✓ Demo Sent! (Live mode triggers GHL SMS)";
+        setTimeout(() => {
+          document.getElementById("ghl-sms-form").reset();
+          if (document.getElementById("ghl-file-status")) {
+            document.getElementById("ghl-file-status").innerText = `Optional · up to ${WIDGET_CONFIG.maxPhotos}`;
+          }
+          btn.style.background = "#000";
+          btn.innerText = "Send";
+          btn.disabled = false;
+        }, 3000);
+      }, 600);
+      return;
+    }
+
+    // LIVE MODE: Sends payload to GoHighLevel Inbound Webhook
     try {
-      let photoUrls = [];
-      if (fileInput && fileInput.files.length > 0) {
-        btn.innerText = "Uploading photos...";
-        photoUrls = await uploadPhotosToS3(fileInput.files);
-      }
-
-      btn.innerText = "Sending...";
       const payload = {
         name: document.getElementById("ghl-lead-name").value.trim(),
-        phone: document.getElementById("ghl-lead-phone").value.trim(),
+        phone: phoneInput.value.trim(),
         message: document.getElementById("ghl-lead-message").value.trim(),
-        trade_in_photos: photoUrls.join(", "),
-        photo_count: photoUrls.length,
         source: "Custom SMS Widget",
       };
 
@@ -195,6 +210,7 @@
       });
 
       if (!ghlRes.ok) throw new Error("Webhook failed");
+      btn.style.background = "#16a34a";
       btn.innerText = "Sent! Watch for our text.";
     } catch (err) {
       console.error(err);
