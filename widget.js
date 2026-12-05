@@ -20,25 +20,33 @@
       to { opacity: 1; transform: translateY(0) scale(1); }
     }
     #ghl-sms-launcher {
-      position: fixed; bottom: 20px; right: 20px; z-index: 99999;
-      background-color: ${WIDGET_CONFIG.accentColor}; color: #0f172a; border: none;
-      border-radius: 9999px; padding: 12px 22px; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      font-weight: 700; font-size: 16px; cursor: pointer;
-      display: flex; align-items: center; gap: 8px;
-      box-shadow: 0 4px 14px rgba(0,0,0,0.22); transition: transform 0.15s ease;
+      position: fixed; bottom: 22px; right: 22px; z-index: 99999;
+      background-color: ${WIDGET_CONFIG.accentColor}; color: #090d16; border: none;
+      border-radius: 9999px; padding: 15px 28px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-weight: 800; font-size: 18px; letter-spacing: -0.01em; cursor: pointer;
+      display: flex; align-items: center; gap: 10px;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.26); transition: transform 0.15s ease, box-shadow 0.15s ease;
     }
-    #ghl-sms-launcher:hover { transform: scale(1.03); }
+    #ghl-sms-launcher:hover {
+      transform: scale(1.04);
+      box-shadow: 0 8px 24px rgba(0,0,0,0.32);
+    }
+    #ghl-sms-launcher svg {
+      width: 22px; height: 22px; flex-shrink: 0;
+    }
     #ghl-sms-modal {
-      display: none; position: fixed; bottom: 82px; right: 20px; z-index: 99999;
-      width: 360px; max-width: 92vw; background: #f3f4f6;
-      border-radius: 16px; overflow: hidden; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      box-shadow: 0 12px 30px rgba(0,0,0,0.28);
+      display: none; position: fixed; bottom: 92px; right: 22px; z-index: 99999;
+      width: 370px; max-width: 92vw; background: #f3f4f6;
+      border-radius: 16px; overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.28);
       animation: ghlSlideUp 0.22s ease-out;
     }
     .ghl-sms-header {
-      background: #000; color: #fff; padding: 14px 16px;
+      background: #000; color: #fff; padding: 15px 18px;
       display: flex; justify-content: space-between; align-items: center;
-      font-weight: 600; font-size: 15px;
+      font-weight: 700; font-size: 16px;
     }
     .ghl-sms-close { background: none; border: none; color: #fff; font-size: 20px; cursor: pointer; line-height: 1; }
     .ghl-sms-body { padding: 16px; max-height: 78vh; overflow-y: auto; }
@@ -65,7 +73,7 @@
     .ghl-sms-disclaimer { font-size: 11px; color: #4b5563; line-height: 1.4; margin: 0 0 12px 0; }
     .ghl-sms-submit {
       width: 100%; background: #000; color: #fff; border: none;
-      padding: 12px; border-radius: 10px; font-weight: 600; font-size: 15px; cursor: pointer;
+      padding: 13px; border-radius: 10px; font-weight: 700; font-size: 15px; cursor: pointer;
       transition: background 0.15s ease;
     }
     .ghl-sms-submit:hover { background: #1f2937; }
@@ -73,11 +81,17 @@
   `;
   document.head.appendChild(style);
 
-  // Build Widget HTML
+  // Build Widget HTML with Crisp Solid Dark 8-Spoke Asterisk SVG
   const container = document.createElement("div");
   container.innerHTML = `
-    <button id="ghl-sms-launcher" type="button">
-      <span>✳</span> Text us
+    <button id="ghl-sms-launcher" type="button" aria-label="Text us">
+      <svg viewBox="0 0 24 24" aria-hidden="true" stroke="#090d16" stroke-width="3" stroke-linecap="round">
+        <line x1="12" y1="2.5" x2="12" y2="21.5" />
+        <line x1="2.5" y1="12" x2="21.5" y2="12" />
+        <line x1="5.3" y1="5.3" x2="18.7" y2="18.7" />
+        <line x1="18.7" y1="5.3" x2="5.3" y2="18.7" />
+      </svg>
+      <span>Text us</span>
     </button>
 
     <div id="ghl-sms-modal">
