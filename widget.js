@@ -7,7 +7,7 @@
     apiBaseUrl: "https://YOUR-SITE-NAME.netlify.app",
     businessName: "Your Dealership Name",
     accentColor: "#9ef01a",
-    enableTradeInPhotos: true,
+    enableTradeInPhotos: false,
     maxPhotos: 3,
   };
 
